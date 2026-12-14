@@ -5,6 +5,40 @@ backend, real device agent reporting real metrics, allowlisted remote tasks,
 audit logging, and an administrator dashboard. **No mockups, no fake data.**
 Anything not implemented is listed honestly in the status table below.
 
+## About GLOBAL COMMAND AI
+
+GLOBAL COMMAND AI brings computers, mobile devices, secure communications, and
+intelligent device management together in one centralized system. Our mission
+is to make managing connected technology easier, safer, and more accessible
+through secure connectivity, real-time monitoring, and AI-assisted operations.
+
+**Our vision** is for authorized users to manage their connected technology
+through one secure command center, wherever their devices are located.
+
+### Product direction
+
+- Centralized management for enrolled Windows, macOS, and Linux computers;
+  mobile support is planned.
+- Individual device identities, authenticated enrollment, and revocable access.
+- User-approved remote monitoring, diagnostics, and device management.
+- Future secure messaging and file sharing.
+- AI assistance for monitoring, troubleshooting, and authorized operations.
+- A dedicated workspace for creating, organizing, editing, and previewing
+  animated image assets.
+- A Security Center with role-based permissions, multi-factor authentication,
+  activity logs, and emergency disconnection.
+
+Security and user control are fundamental to the platform. Sensitive operations
+require appropriate permission and confirmation; remote sessions should be
+visible, logged, and easy to disconnect. The platform is not designed for hidden
+surveillance or unauthorized access.
+
+GLOBAL COMMAND AI is under active development. Some core backend, dashboard,
+authentication, and desktop-agent components are present; additional features
+and integrations are being developed and tested. The status table below
+distinguishes implemented and tested capabilities from planned work. Unfinished
+integrations are not presented as production-ready.
+
 ## Architecture
 
 ```
