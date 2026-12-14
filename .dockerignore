@@ -1,0 +1,13 @@
+.git
+.venv
+.pytest_cache
+__pycache__
+**/__pycache__
+*.db
+.env
+dashboard/node_modules
+dashboard/dist
+agent/agent_credentials.json
+agent/agent_files
+tests
+docs

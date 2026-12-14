@@ -101,8 +101,14 @@ remote-support/notification requests as not yet implemented.
 - Visible session indicator on the agent, every task logged on-device and in
   the backend audit log. Session timeout (`GCA_SESSION_TIMEOUT_SECONDS`,
   default 3600), immediate disconnect, emergency disconnect-all.
-- Rate limiting, credential rotation automation, signed agent updates, and
-  formal vulnerability testing are **not yet implemented** (see table).
+- Rate limiting on auth endpoints **is implemented + tested** (sliding
+  window per IP + username; login 10/5min, register 5/hr, enroll 10/5min,
+  enroll-token 20/5min, MFA verify 10/5min; HTTP 429 + Retry-After).
+  Credential rotation automation, signed agent updates, and formal
+  vulnerability testing are **not yet implemented** (see table).
+- Production deployment (HTTPS, iPhone access): see **DEPLOY.md** —
+  Dockerfile, docker-compose + Caddy + PostgreSQL, Fly.io (`fly.toml`),
+  and Render (`render.yaml`) options with honest costs/limits.
 
 ## Honest status by spec phase
 
@@ -114,5 +120,5 @@ remote-support/notification requests as not yet implemented.
 | 4 Global communications | **Not implemented** (messaging, WebRTC voice/video, push, relays). Dashboard section states this; AI command reports it honestly. |
 | 5 AI command center | **Implemented + tested** for the spec's example commands via rule-based parser over real data; confirmation for sensitive actions; no permission bypass. Not an LLM. |
 | 6 Dashboard | **Implemented**: all 16 sections present; data-backed sections use real API data; Remote Desktop + Communications are honest not-yet-implemented panels. |
-| 7 Security | **Partially implemented + tested**: auth, MFA, unique revocable device credentials, least-privilege RBAC, visible indicator, audit, emergency termination. **Not yet**: TLS active, credential rotation, rate limiting, signed updates, vuln testing. |
-| 8 Testing/delivery | **Implemented for this scope**: 13 pytest E2E tests passing, this README, API summary. Native agents/installers, mobile, WebRTC tests: not applicable until built. |
+| 7 Security | **Partially implemented + tested**: auth, MFA, unique revocable device credentials, least-privilege RBAC, visible indicator, audit, emergency termination, rate limiting on auth endpoints. **Not yet**: TLS active (deployment step, see DEPLOY.md), credential rotation, signed updates, vuln testing. |
+| 8 Testing/delivery | **Implemented for this scope**: 17 pytest tests passing (13 E2E + 4 rate-limit), this README, API summary. Native agents/installers, mobile, WebRTC tests: not applicable until built. |

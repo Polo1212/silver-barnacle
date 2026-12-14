@@ -1,0 +1,51 @@
+# GLOBAL COMMAND AI — Fly.io deployment (no domain needed: https://<app>.fly.dev).
+#
+# Before first deploy (see DEPLOY.md for the full walkthrough):
+#   fly launch --no-deploy          # pick a unique app name, updates `app` below
+#   fly volumes create gca_data --size 1 --region iad
+#   fly secrets set GCA_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
+#   fly deploy
+#
+# Database choice made here: SQLite on a persistent Fly volume. That fits the
+# current single-instance architecture (live agent registry + rate limiter are
+# in-process, so exactly ONE machine must run). It is NOT a multi-instance or
+# high-availability setup. For managed PostgreSQL instead, remove [mounts],
+# set DATABASE_URL as a secret, and see DEPLOY.md.
+#
+# Cost estimate (verify at fly.io/docs/about/pricing): shared-cpu-1x 512MB
+# running continuously ~$3.69/mo in iad/ewr + 1GB volume ~$0.15/mo.
+
+app = "global-command-ai"   # placeholder — fly launch will set your unique name
+primary_region = "iad"      # Ashburn, VA (cheapest region; change if closer elsewhere)
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8000"
+  GCA_TRUST_PROXY = "1"     # Fly proxy is the sole ingress
+  DATABASE_URL = "sqlite:////data/global_command_ai.db"
+
+[mounts]
+  source = "gca_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  # Agents hold long-lived WebSockets; auto-stopping the machine would drop
+  # every device connection, so the machine stays running.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

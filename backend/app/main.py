@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from . import security
+from . import ratelimit, security
 from .models import AuditLog, Device, EnrollmentToken, Task, User, get_db, init_db, DATABASE_URL
 
 VERSION = "1.0.0"
@@ -132,8 +132,9 @@ def startup():
     init_db()
 
 @app.post("/api/auth/register")
-def register(body: Credentials, db: Session = Depends(get_db),
+def register(body: Credentials, request: Request, db: Session = Depends(get_db),
              authorization: str = Header(default="")):
+    ratelimit.enforce(request, "register", body.username)
     existing = db.query(User).count()
     if existing > 0:
         # Only an authenticated owner may create further accounts here.
@@ -155,7 +156,8 @@ def register(body: Credentials, db: Session = Depends(get_db),
     return {"user": user_out(user), "access_token": security.create_token(user.username, user.role)}
 
 @app.post("/api/auth/login")
-def login(body: Credentials, db: Session = Depends(get_db)):
+def login(body: Credentials, request: Request, db: Session = Depends(get_db)):
+    ratelimit.enforce(request, "login", body.username)
     user = db.query(User).filter_by(username=body.username).first()
     if not user or not security.verify_password(body.password, user.password_hash):
         audit(db, body.username, "login_failed", body.username, "bad credentials")
@@ -183,7 +185,8 @@ def mfa_enroll(user: User = Depends(current_user), db: Session = Depends(get_db)
     return {"secret": secret, "otpauth_uri": security.totp_uri(secret, user.username)}
 
 @app.post("/api/auth/mfa/verify")
-def mfa_verify(body: dict, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def mfa_verify(body: dict, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ratelimit.enforce(request, "mfa_verify", user.username)
     if not user.mfa_secret or not security.verify_totp(user.mfa_secret, body.get("code", "")):
         raise HTTPException(400, "invalid_totp")
     user.mfa_enabled = True
@@ -211,7 +214,8 @@ def list_users(caller: User = Depends(require("owner")), db: Session = Depends(g
 
 # ---------------- devices ------------------------------------------------------
 @app.post("/api/devices/enroll-token")
-def enroll_token(caller: User = Depends(require("admin")), db: Session = Depends(get_db)):
+def enroll_token(request: Request, caller: User = Depends(require("admin")), db: Session = Depends(get_db)):
+    ratelimit.enforce(request, "enroll_token", caller.username)
     token = security.new_token()
     expires = datetime.now(timezone.utc) + timedelta(hours=1)
     db.add(EnrollmentToken(token_hash=security.hash_token(token),
@@ -221,7 +225,8 @@ def enroll_token(caller: User = Depends(require("admin")), db: Session = Depends
     return {"enrollment_token": token, "expires_at": expires.isoformat()}
 
 @app.post("/api/devices/enroll")
-def enroll(body: EnrollRequest, db: Session = Depends(get_db)):
+def enroll(body: EnrollRequest, request: Request, db: Session = Depends(get_db)):
+    ratelimit.enforce(request, "enroll", body.name)
     rec = db.query(EnrollmentToken).filter_by(token_hash=security.hash_token(body.enrollment_token)).first()
     now = datetime.now(timezone.utc)
     exp = rec.expires_at if rec else None

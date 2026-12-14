@@ -1,0 +1,41 @@
+# GLOBAL COMMAND AI — Render Blueprint (no domain needed:
+# https://<service>.onrender.com). Deploy via Render dashboard ->
+# New -> Blueprint -> connect the GitHub repo. See DEPLOY.md.
+#
+# HONEST LIMITS (verify at render.com/pricing):
+# - Free web service: spins down after ~15 min without traffic (~1 min wake).
+#   Agent WebSockets keep it awake while connected, but a sleeping service
+#   means devices cannot reconnect until it wakes. No persistent disk on
+#   free, so SQLite data would be LOST on every restart — this blueprint
+#   therefore uses Render PostgreSQL, never SQLite.
+# - Free PostgreSQL: 1 GB, expires 30 days after creation (14-day grace to
+#   upgrade, then deleted). Fine for a trial, not a home for real data.
+# - Production shape: Starter web service (~$7/mo, always on) + smallest
+#   paid PostgreSQL (~$6/mo) ≈ $13/mo estimate. Change `plan: free` below
+#   to `plan: starter` and the database plan likewise when going real.
+
+services:
+  - type: web
+    name: global-command-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free            # -> starter for always-on production
+    region: virginia
+    healthCheckPath: /api/health
+    envVars:
+      - key: GCA_SECRET_KEY
+        generateValue: true        # Render generates + stores the secret
+      - key: GCA_TRUST_PROXY
+        value: "1"                 # Render proxy is the sole ingress
+      - key: DATABASE_URL
+        fromDatabase:
+          name: global-command-ai-db
+          property: connectionString
+      # PORT is injected by Render; the container binds 0.0.0.0:$PORT.
+
+databases:
+  - name: global-command-ai-db
+    plan: free            # expires in 30 days -> smallest paid plan for production
+    region: virginia
+    databaseName: global_command_ai
+    user: gca

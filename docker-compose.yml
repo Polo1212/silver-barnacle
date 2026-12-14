@@ -1,0 +1,65 @@
+# GLOBAL COMMAND AI — small-VPS production stack.
+# Caddy (automatic HTTPS via Let's Encrypt) -> backend -> PostgreSQL 16.
+# Only Caddy publishes ports; backend and database stay on the internal
+# compose network. Secrets come from .env (copy .env.example, never commit).
+#
+#   cp .env.example .env   # then edit: DOMAIN, ACME_EMAIL, secrets
+#   docker compose up -d --build
+#
+# Requires: a domain whose DNS A/AAAA record points at this VPS, and ports
+# 80 + 443 open (Caddy needs 80 for the ACME challenge, 443 for HTTPS).
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: "8000"
+      GCA_SECRET_KEY: ${GCA_SECRET_KEY:?set GCA_SECRET_KEY in .env}
+      GCA_TRUST_PROXY: "1"   # Caddy is the sole ingress; trust X-Forwarded-For
+      GCA_SESSION_TIMEOUT_SECONDS: ${GCA_SESSION_TIMEOUT_SECONDS:-3600}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gca}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-global_command_ai}
+    expose:
+      - "8000"               # internal only — Caddy proxies to it
+    depends_on:
+      db:
+        condition: service_healthy
+    # healthcheck inherited from the Dockerfile (/api/health)
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-global_command_ai}
+      POSTGRES_USER: ${POSTGRES_USER:-gca}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gca} -d ${POSTGRES_DB:-global_command_ai}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
