@@ -5,3 +5,48 @@ agent/agent_credentials.json
 agent/agent_files/
 dashboard/node_modules/
 .env
+
+# Environment variables and secrets
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Python / FastAPI
+*.py[cod]
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / React / TypeScript
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+
+# Local databases and runtime data
+*.sqlite3
+uploads/
+storage/
+
+# Test artifacts
+playwright-report/
+test-results/
